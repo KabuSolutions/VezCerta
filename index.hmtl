@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estimativa de Atendimento</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h2 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .time-inputs span {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            max-width: 300px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal p {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal button {
+            background-color: #374151;
+        }
+        
+        .modal button:hover {
+            background-color: #1F2937;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Vez Certa</h2>
+        
+        <div class="input-group">
+            <label>Hora de Início</label>
+            <div class="time-inputs">
+                <select id="startHour" title="Horas"></select>
+                <span>:</span>
+                <select id="startMinute" title="Minutos"></select>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="currentNum">Número Atual em Atendimento</label>
+            <input type="number" id="currentNum" placeholder="Ex: 23" required min="1">
+        </div>
+
+        <div class="input-group">
+            <label for="yourNum">Seu Número de Senha</label>
+            <input type="number" id="yourNum" placeholder="Ex: 27" required min="1">
+        </div>
+
+        <button onclick="calcularTempo()">Calcular Estimativa</button>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <p id="resultText"></p>
+            <button onclick="fecharModal()">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        // Preencher as opções de horas e minutos ao carregar a página
+        window.onload = function() {
+            const hrSelect = document.getElementById('startHour');
+            const minSelect = document.getElementById('startMinute');
+
+            for (let i = 0; i < 24; i++) {
+                let val = i.toString().padStart(2, '0');
+                hrSelect.add(new Option(val, val));
+            }
+
+            for (let i = 0; i < 60; i++) {
+                let val = i.toString().padStart(2, '0');
+                minSelect.add(new Option(val, val));
+            }
+            
+            minSelect.value = "00"; // Define "00" como padrão
+        };
+
+        function calcularTempo() {
+            const startH = parseInt(document.getElementById('startHour').value);
+            const startM = parseInt(document.getElementById('startMinute').value);
+            const currentNum = parseInt(document.getElementById('currentNum').value);
+            const yourNum = parseInt(document.getElementById('yourNum').value);
+
+            if (isNaN(currentNum) || isNaN(yourNum)) {
+                mostrarModal("Por favor, preencha os números das senhas corretamente.");
+                return;
+            }
+
+            if (yourNum <= currentNum) {
+                mostrarModal("Sua vez já chegou ou já passou!");
+                return;
+            }
+
+            const startTime = new Date();
+            startTime.setHours(startH, startM, 0, 0);
+
+            const now = new Date();
+            let elapsedMinutes = (now - startTime) / (1000 * 60);
+
+            if (elapsedMinutes < 0) {
+                elapsedMinutes += 24 * 60; 
+            }
+
+            const avgTimePerPerson = elapsedMinutes / currentNum;
+            const peopleAhead = yourNum - currentNum;
+            const estimatedWait = Math.round(peopleAhead * avgTimePerPerson);
+
+            mostrarModal(`Sua estimativa de espera é de aproximadamente ${estimatedWait} minutos.`);
+        }
+
+        function mostrarModal(mensagem) {
+            document.getElementById('resultText').innerText = mensagem;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function fecharModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
